@@ -1,9 +1,9 @@
 const course = {
   chapters: [
-    { name: 'AI 工具选择', minutes: 12, color: '#62e9ff' },
-    { name: '提示词实战', minutes: 15, color: '#c4b1ff' },
-    { name: 'Skill 与 Agent', minutes: 15, color: '#8df2c7' },
-    { name: '总结与答疑', minutes: 3, color: '#ffd88a' }
+    { name: 'AI 工具选择', minutes: 12, color: '#b2ffe8' },
+    { name: '提示词实战', minutes: 15, color: '#ded1ff' },
+    { name: 'Skill 与 Agent', minutes: 15, color: '#b8caff' },
+    { name: '总结与答疑', minutes: 3, color: '#fff1d6' }
   ],
   slides: [
     {
@@ -11,7 +11,7 @@ const course = {
       title: 'AI 实战公开课', lead: '从选对工具，到让 AI 帮你完成一件事',
       notes: {
         talk: '欢迎来到丽景社区 AI 实战公开课。想象我们要办一场公益活动，从找资料到写通知，再到排流程和做海报。今天我们拿这个例子练三件事，选工具、说清需求、把几步工作连起来。',
-        action: '启动 45 分钟倒计时。请两位居民各说一件希望 AI 帮忙的小事。',
+        action: '播放 10 秒开场，点「进入课堂」前启动 45 分钟倒计时。请两位居民各说一件希望 AI 帮忙的小事。',
         transition: '我们先看看 AI 适合帮我们做哪一段。'
       }
     },
@@ -94,7 +94,7 @@ const course = {
       ],
       notes: {
         talk: '第一条指令只给了大概任务。第二条补上了对象、目的、时间地点、报名条件、结构和验收标准。样例写清了可以确认的字段，具体日期仍待社区确认。',
-        action: '先读两条指令，邀请学员预测差别，再点「揭晓两种输出」。请学员找出新增信息，提醒两份结果都是预设示例。',
+        action: '先读普通提示词，再点「播放组装」或逐项添加，请学员预测新增信息。对照预设输出，找出清楚写明的日期状态、名额和报名方式。',
         transition: '刚才起作用的要求，可以分到七个位置。'
       }
     },

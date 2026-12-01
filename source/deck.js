@@ -14,6 +14,9 @@
   const motionSetting = matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = motionSetting.matches;
   let manualMotion = false;
+  let motionPaused = false;
+  let lastChapter = null;
+  const api = { by, stage, timeline: sceneMotion.timeline };
   let index = 0;
   let stopActivity = () => {};
   let presenterWindow = null;
@@ -22,6 +25,7 @@
     toc: "M5 6h2m4 0h8M5 12h2m4 0h8M5 18h2m4 0h8",
     clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-16v6l4 2",
     notes: "M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h4",
+    pause: "M8 4v16m8-16v16",
     motion: "M2 12h4l4-7 4 14 4-7h4",
     fullscreen: "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
     left: "m14 6-6 6 6 6m-6-6h12",
@@ -50,20 +54,6 @@
       </section>`).join("")}</div>`;
   }
 
-  function hero(slide) {
-    return `<div class="hero-layout">
-      <div class="hero-copy">
-        <p class="slide-kicker">丽景社区 · 45 分钟现场课</p>
-        <h1>${h(slide.title)}</h1>
-        <p class="slide-lead">${h(slide.lead)}</p>
-        ${slide.subtitle ? `<p class="hero-subtitle">${h(slide.subtitle)}</p>` : ""}
-        <div class="hero-chapters">${chapters.map((chapter) => `<span class="chapter-chip" style="--chip:${h(chapter.color)}">${h(chapter.name)} <b>${chapter.minutes} 分钟</b></span>`).join("")}</div>
-        <button type="button" id="hero-start" class="button-primary">进入课堂 ${icon("right")}</button>
-      </div>
-      <div class="hero-art"></div>
-    </div>`;
-  }
-
   function webLink(url) {
     try {
       const target = new URL(url);
@@ -78,11 +68,6 @@
       <section class="card access-card"><h2>${h(item.title)}</h2><p class="access-examples">${h(item.examples)}</p><p>${h(item.condition)}</p>
       ${webLink(item.url) ? `<a href="${webLink(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="打开${h(item.examples)}官网（新窗口）">官方网站 <span aria-hidden="true">↗</span></a>` : ""}</section>`).join("")}</div>
       <p class="footnote">${h(slide.footnote)}</p>`;
-  }
-
-  function comparison(slide) {
-    return `<div class="compare-grid">${slide.sides.map((side) => `<section class="card compare-card"><h2>${h(side.label)}</h2><blockquote class="prompt-text">${h(side.prompt)}</blockquote><div class="result-reveal" hidden><h3>模拟输出 · 课堂样例</h3><div class="result-text">${h(side.result)}</div></div></section>`).join("")}</div>
-      <div class="compare-actions"><button type="button" id="compare-reveal" class="button-primary" aria-expanded="false">揭晓两种输出</button><p class="footnote">预设文本，用来观察输入如何影响结果。</p></div>`;
   }
 
   function selectField(id, label, options) {
@@ -117,40 +102,22 @@
     return `<ol class="relationship-grid">${slide.items.map((item, i) => `<li class="flow-node"><span class="item-number">${formatNumber(i + 1)}</span><h2>${h(item.title)}</h2><p>${h(item.text)}</p></li>`).join("")}</ol>`;
   }
 
-  function workflow(slide) {
-    return `<div class="workflow-layout">
-      <div class="workflow-steps" id="workflow-steps" role="group" aria-label="工作流程步骤">${slide.steps.map((step, i) => `<button type="button" class="workflow-step" data-step="${i}"><span class="item-number">${formatNumber(i + 1)}</span><span>${h(step.title)}</span></button>`).join("")}</div>
-      <section class="workflow-detail card" id="workflow-detail" aria-label="当前步骤成果" aria-live="off"></section>
-    </div>
-    <div class="workflow-controls"><button type="button" class="button-primary" id="workflow-next">下一步</button><button type="button" class="button-secondary" id="workflow-play" aria-pressed="false">自动演示</button><button type="button" class="button-secondary" id="workflow-reset">重置流程</button><p class="footnote">流程演示 · 使用预设数据 · 未调用外部工具</p></div>`;
-  }
-
   const renderers = {
     intro: (slide) => cardGrid(slide.items, "intro-grid", true),
-    map: (slide) => cardGrid(slide.items, "tool-map"),
+    map: (slide) => launchScenes.map(slide, h, icon),
     access,
     toolquiz: quiz,
     quiz,
-    compare: comparison,
-    anatomy: (slide) => cardGrid(slide.items, "anatomy-grid", true),
+    compare: (slide) => promptScenes.comparison(slide, h),
+    anatomy: (slide) => promptScenes.anatomy(slide, h),
     iteration: (slide) => cardGrid(slide.items, "iteration-list", true),
     lab,
     levels: (slide) => cardGrid(slide.items, "levels-grid", true),
     relationship,
-    workflow,
+    workflow: (slide) => agentScenes.render(slide, h),
     use: (slide) => cardGrid(slide.items, "use-grid", true),
-    summary: (slide) => cardGrid(slide.items, "summary-grid", true)
+    summary: (slide) => launchScenes.finalScene(slide, h, icon)
   };
-
-  function bindComparison() {
-    const button = by("compare-reveal");
-    button.addEventListener("click", () => {
-      const expanded = button.getAttribute("aria-expanded") === "true";
-      stage.querySelectorAll(".result-reveal").forEach((result) => { result.hidden = expanded; });
-      button.setAttribute("aria-expanded", String(!expanded));
-      button.textContent = expanded ? "揭晓两种输出" : "收起输出";
-    });
-  }
 
   const labFields = ["role", "background", "task", "constraints", "format"];
   let labDraft;
@@ -265,72 +232,6 @@
     render();
   }
 
-  function bindWorkflow(slide) {
-    const steps = slide.steps;
-    const controls = by("workflow-steps");
-    const detail = by("workflow-detail");
-    const next = by("workflow-next");
-    const play = by("workflow-play");
-    let current = 0;
-    let interval = null;
-
-    function stop() {
-      clearInterval(interval);
-      interval = null;
-      play.textContent = "自动演示";
-      play.setAttribute("aria-pressed", "false");
-    }
-
-    function render() {
-      const step = steps[current];
-      detail.innerHTML = `<div class="workflow-scene"><p class="widget-kicker">步骤 ${formatNumber(current + 1)} / ${formatNumber(steps.length)}</p><h2>${h(step.title)}</h2>
-        <p class="workflow-description">${h(step.text)}</p>
-        <dl class="workflow-meta"><div><dt>Skill</dt><dd>${h(step.skill)}</dd></div><div><dt>工具</dt><dd>${h(step.tool)}</dd></div></dl>
-        <div class="workflow-output"><h3>阶段产出</h3><p>${h(step.output)}</p></div></div>`;
-      for (const button of controls.querySelectorAll("button")) {
-        const position = Number(button.dataset.step);
-        button.dataset.state = position === current ? "current" : position < current ? "done" : "pending";
-        if (position === current) button.setAttribute("aria-current", "step");
-        else button.removeAttribute("aria-current");
-      }
-      next.disabled = current === steps.length - 1;
-      if (next.disabled) stop();
-    }
-
-    controls.addEventListener("click", (event) => {
-      const selected = event.target.closest("[data-step]");
-      if (!selected) return;
-      stop();
-      current = Number(selected.dataset.step);
-      render();
-    });
-    next.addEventListener("click", () => {
-      stop();
-      current = Math.min(current + 1, steps.length - 1);
-      render();
-    });
-    play.addEventListener("click", () => {
-      if (interval !== null) return stop();
-      if (current === steps.length - 1) {
-        current = 0;
-        render();
-      }
-      play.textContent = "暂停演示";
-      play.setAttribute("aria-pressed", "true");
-      interval = setInterval(() => {
-        current += 1;
-        render();
-      }, 4200);
-    });
-    by("workflow-reset").addEventListener("click", () => {
-      stop();
-      current = 0;
-      render();
-    });
-    stopActivity = stop;
-    render();
-  }
-
   function notesMarkup(slide, i) {
     const start = teachingOffsets[i];
     const next = slides[i + 1];
@@ -370,22 +271,40 @@
     const chapter = chapters[slide.chapter];
     const label = `${chapter.name} · ${chapter.minutes} 分钟`;
     document.documentElement.style.setProperty("--active-accent", chapter.color);
-    stage.innerHTML = `<article class="slide" data-slide="${h(slide.id)}" data-kind="${h(slide.kind)}" style="--accent:${h(chapter.color)}" aria-label="${h(slide.title)}">
-      ${slide.kind === "hero" ? hero(slide) : `<header class="slide-head"><p class="slide-kicker">${h(label)}</p><h1>${h(slide.title)}</h1><p class="slide-lead">${h(slide.lead)}</p></header>
+    const chapterChange = lastChapter !== null && lastChapter !== slide.chapter;
+    lastChapter = slide.chapter;
+    stage.innerHTML = `<article class="slide" data-slide="${h(slide.id)}" data-kind="${h(slide.kind)}" data-chapter="${slide.chapter}" style="--accent:${h(chapter.color)}" aria-label="${h(slide.title)}">
+      ${slide.kind === "hero" ? launchScenes.hero(slide, chapters, h, icon) : `<header class="slide-head"><p class="slide-kicker">${h(label)}</p><h1>${h(slide.title)}</h1><p class="slide-lead">${h(slide.lead)}</p></header>
       <div class="slide-body">${renderers[slide.kind](slide)}${slide.callout ? `<p class="slide-callout">${h(slide.callout)}</p>` : ""}</div>`}</article>`;
 
     switch (slide.kind) {
-      case "hero":
-        stage.querySelector(".hero-art").append(by("hero-art").content.cloneNode(true));
-        by("hero-start").addEventListener("click", () => goTo(1, true));
-        break;
-      case "compare": bindComparison(); break;
+      case "hero": stopActivity = launchScenes.bindHero(api, () => goTo(1, true)); break;
+      case "map": stopActivity = launchScenes.bindMap(slide, api, h, icon); break;
+      case "compare": stopActivity = promptScenes.bindComparison(slide, api); break;
+      case "anatomy": stopActivity = promptScenes.bindAnatomy(slide, api); break;
       case "lab": bindLab(slide); break;
       case "quiz":
       case "toolquiz": bindQuiz(slide); break;
-      case "workflow": bindWorkflow(slide); break;
+      case "workflow": stopActivity = agentScenes.bind(slide, api, h, icon); break;
+      case "summary": stopActivity = launchScenes.bindFinal(api); break;
     }
 
+    const cleanup = stopActivity || (() => {});
+    let cut;
+    if (chapterChange && slide.kind !== "hero") {
+      const shutter = document.createElement("div");
+      shutter.className = "chapter-shutter";
+      shutter.setAttribute("aria-hidden", "true");
+      shutter.textContent = chapter.name;
+      stage.querySelector(".slide").append(shutter);
+      cut = api.timeline({
+        duration: 820,
+        update(ms) { shutter.style.setProperty("--cut", ms / 820); },
+        complete() { shutter.remove(); }
+      });
+      cut.play();
+    }
+    stopActivity = () => { cleanup(); cut?.dispose(); };
     stage.scrollTop = 0;
     by("page-count").textContent = `${formatNumber(index + 1)} / ${formatNumber(slides.length)}`;
     by("progress").value = index + 1;
@@ -491,6 +410,8 @@
 
   function applyMotion() {
     document.documentElement.dataset.reducedMotion = reduced ? "true" : "false";
+    document.documentElement.dataset.motionPaused = String(motionPaused);
+    sceneMotion.updateSettings(motionPaused, reduced);
     by("motion").setAttribute("aria-pressed", String(reduced));
     by("motion").title = reduced ? "恢复动态效果" : "减少动态效果";
   }
@@ -622,6 +543,16 @@
   by("motion").addEventListener("click", () => {
     manualMotion = true;
     reduced = !reduced;
+    applyMotion();
+  });
+  by("motion-pause").addEventListener("click", () => {
+    motionPaused = !motionPaused;
+    const button = by("motion-pause");
+    const label = motionPaused ? "继续演示动画" : "暂停演示动画";
+    button.setAttribute("aria-pressed", String(motionPaused));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.lastElementChild.textContent = motionPaused ? "继续" : "暂停";
     applyMotion();
   });
   motionSetting.addEventListener?.("change", (event) => {

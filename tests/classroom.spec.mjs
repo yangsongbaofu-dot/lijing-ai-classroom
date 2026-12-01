@@ -183,7 +183,7 @@ test('the fullscreen control enters or announces its supported fallback', async 
 test('the deck honors OS reduced motion and lets residents toggle it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  const control = page.getByRole('button', { name: /动画|动态效果/ });
+  const control = page.locator('#motion');
   await expect(control).toHaveAttribute('aria-pressed', 'true');
   const runningAnimations = () => page.locator('#stage').evaluate(node => node.getAnimations({ subtree: true }).filter(animation => {
     const timing = animation.effect?.getTiming();
@@ -299,7 +299,7 @@ test('the workflow labels its simulation, supports direct steps and pauses autop
   await page.getByRole('button', { name: '自动演示' }).click();
   await page.clock.runFor(4400);
   await expect(detail).toContainText('资料整理');
-  await page.getByRole('button', { name: '暂停演示' }).click();
+  await page.getByRole('button', { name: '暂停演示', exact: true }).click();
   await expect(page.getByRole('button', { name: '自动演示' })).toHaveAttribute('aria-pressed', 'false');
   const pausedStep = await detail.getByRole('heading', { level: 2 }).textContent();
   await page.clock.runFor(5000);

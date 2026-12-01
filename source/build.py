@@ -13,18 +13,16 @@ def read(path):
 
 
 template = read(SOURCE / "index.template.html")
-controller = read(SOURCE / "deck.js")
-course = read(SOURCE / "course.js")
+scripts = ["course.js", "motion-v2.js", "launch-scenes.js", "agent-scenes.js", "prompt-scenes.js", "deck.js"]
 font = ROOT / "assets" / "lijing-sans.woff2"
-css = read(SOURCE / "styles.css")
+css = "\n\n".join(read(SOURCE / file) for file in ["styles.css", "cinematic.css", "prompt-scenes.css"])
 if css.count("__FONT_BASE64__") != 1:
     raise ValueError("Expected exactly one embedded-font marker")
 css = css.replace("__FONT_BASE64__", b64encode(font.read_bytes()).decode("ascii"))
 substitutions = {
     "<!-- INLINE_CSS -->": css,
-    "<!-- INLINE_HERO -->": read(ROOT / "assets" / "hero.svg"),
     "<!-- FONT_LICENSE -->": f"<!--\n{read(ROOT / 'assets' / 'OFL-Lijing-Sans.txt')}\n-->",
-    "<!-- INLINE_SCRIPT -->": f"{course}\n\n{controller}",
+    "<!-- INLINE_SCRIPT -->": "\n\n".join(read(SOURCE / file) for file in scripts),
 }
 
 for token, value in substitutions.items():

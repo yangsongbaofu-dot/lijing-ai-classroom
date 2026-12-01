@@ -7,3 +7,5 @@ test-results-*/
 __pycache__/
 .env*
 .agents/
+evidence/
+preview-v2.html

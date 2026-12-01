@@ -1,6 +1,8 @@
 # 部署与维护
 
-公开课件 [打开丽景社区 AI 实战公开课](https://yangsongbaofu-dot.github.io/lijing-ai-classroom/)
+公开课件 [打开丽景社区 AI 实战公开课 V2.0](https://yangsongbaofu-dot.github.io/lijing-ai-classroom/)
+
+旧版存档 [打开 V1.0](https://yangsongbaofu-dot.github.io/lijing-ai-classroom/v1/)。旧版完整源码位于仓库 `v1.0` 标签。需要恢复主入口时，可从该标签取出旧版 `index.html` 提交到 `main`，并保留新版 ZIP。
 
 独立项目仓库 [yangsongbaofu-dot/lijing-ai-classroom](https://github.com/yangsongbaofu-dot/lijing-ai-classroom)
 
@@ -8,7 +10,7 @@ GitHub Pages 使用 `main` 分支根目录发布，入口为 `index.html`。课�
 
 ## 开课
 
-1. 投影电脑打开上方链接，点「全屏」。遇到浏览器限制时，可使用浏览器自己的全屏功能。iPhone 上页面全屏能力取决于浏览器。
+1. 投影电脑打开上方链接，点「全屏」观看 10 秒开场。可跳过、重播，也可以从顶部暂停演示动画或启用减少动画效果。遇到浏览器全屏限制时，可使用浏览器自己的全屏功能。
 2. 点「45:00」，再点「开始」。按方向键或空格，或用底部的翻页按钮。通过「章节」可直达任意一页。
 3. 双屏授课时，在「讲者」中打开独立窗口并拖到讲师屏幕。独立窗口会同步当前页和计时，并可控制翻页。遇到浏览器弹窗限制时，可用页面内的备注查看讲稿。
 4. 现场网络不可用时，直接双击备份里的 `index.html`。部分浏览器限制文件页的剪贴板操作，复制失败时课件会选中文本并给出手动复制方式。
@@ -19,9 +21,11 @@ GitHub Pages 使用 `main` 分支根目录发布，入口为 `index.html`。课�
 | --- | --- |
 | `source/course.js` | 课程文案、章节时长、题目、案例和页内讲者备注 |
 | `source/styles.css` | 布局、颜色、字号和动画 |
-| `source/deck.js` | 演示控制和互动组件 |
+| `source/deck.js` | 演示控制和课堂互动 |
+| `source/motion-v2.js` | 场景共享时间轴 |
+| `source/launch-scenes.js`、`source/agent-scenes.js`、`source/prompt-scenes.js` | 开场、生态图、总结、Agent 工作台和两项提示词演示 |
+| `source/cinematic.css`、`source/prompt-scenes.css` | 核心场景样式 |
 | `source/index.template.html` | 外框、对话框、页面元信息 |
-| `assets/hero.svg` | 首页原始矢量图 |
 | `assets/lijing-sans.woff2` | 本地中文字体子集与同目录 OFL 许可 |
 
 在项目根目录运行 `python source/build.py` 更新独立 HTML。课程加入超出字体子集的汉字时，浏览器使用本机中文后备字体显示。修改后同步核对讲者稿与课程大纲。
