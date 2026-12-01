@@ -555,8 +555,10 @@
   function refreshFullscreen() {
     const active = Boolean(document.fullscreenElement);
     const button = by("fullscreen");
-    button.querySelector("span").textContent = active ? "退出全屏" : "全屏";
-    button.setAttribute("aria-label", active ? "退出全屏" : "全屏");
+    const label = active ? "退出全屏" : "全屏";
+    button.querySelector("span:last-child").textContent = label;
+    button.setAttribute("aria-label", label);
+    button.title = label;
     button.setAttribute("aria-pressed", String(active));
   }
 
