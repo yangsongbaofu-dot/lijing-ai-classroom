@@ -300,8 +300,10 @@ test('the workflow labels its simulation, supports direct steps and pauses autop
   await page.clock.runFor(4400);
   await expect(detail).toContainText('资料整理');
   await page.getByRole('button', { name: '暂停演示' }).click();
+  await expect(page.getByRole('button', { name: '自动演示' })).toHaveAttribute('aria-pressed', 'false');
+  const pausedStep = await detail.getByRole('heading', { level: 2 }).textContent();
   await page.clock.runFor(5000);
-  await expect(detail).toContainText('资料整理');
+  await expect(detail.getByRole('heading', { level: 2 })).toHaveText(pausedStep);
 });
 
 for (const { name, width, height } of viewports) {
