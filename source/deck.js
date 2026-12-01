@@ -409,7 +409,14 @@
       if (location.hash !== "#" + slides[index].id) history.pushState(null, "", "#" + slides[index].id);
       renderSlide();
     }
-    if (focusStage) stage.focus({ preventScroll: true });
+    if (focusStage) {
+      stage.focus({ preventScroll: true });
+      const heading = stage.querySelector("h1");
+      const rect = heading?.getBoundingClientRect();
+      if (rect && (rect.top < 0 || rect.bottom > innerHeight)) {
+        heading.scrollIntoView({ block: "center", inline: "nearest" });
+      }
+    }
   }
 
   function renderContents() {
