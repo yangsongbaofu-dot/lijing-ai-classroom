@@ -1,0 +1,52 @@
+.slide[data-kind="hero"] .launch h1 { font-size:clamp(3rem,7.6cqw,8.55rem); line-height:.98; letter-spacing:-.06em; max-width:10em; }
+.launch h1 .v3-title-line { display:block; font-size:.47em; margin-top:.3em; color:#e4eeed; letter-spacing:-.04em; }
+.launch-copy .launch-actions { margin-top:1.35em; }
+.launch-label { color:#98e5ca; }
+.slide-head { position:relative; padding-inline-end:8em; }
+.v3-deep-toggle { position:absolute; inset:0 0 auto auto; }
+.v3-lesson { --track:#74a4ad; }
+/* Timelines, comparisons and evidence ledgers have different reading orders. */
+.v3-lesson-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.8fr); gap:1.35em; border-top:1px solid var(--track); padding:.65em .12em; align-items:baseline; min-width:0; }
+.v3-lesson-row h2 { font-size:1.05em; }
+.v3-lesson-row p { color:#d3e0e6; font-size:.84em; }
+.v3-lesson-row p+p { margin-top:.26em; color:#b2ead7; }
+.v3-lesson-mark { display:inline-block; color:#a6e5d7; font:.65em var(--mono); margin-right:.65em; }
+.slide[data-slide="ai-evolution"] .v3-lesson { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.15em; }
+.slide[data-slide="ai-evolution"] .v3-lesson-row { display:block; padding:.73em .22em; }
+.slide[data-slide="ai-evolution"] .v3-lesson-mark { display:block; font-size:2.7em; line-height:1.05; margin-bottom:.22em; }
+.slide[data-slide="ai-evolution"] .v3-lesson-row p { margin-top:.58em; }
+.slide[data-slide="model-stack"] .v3-lesson-row { padding:.44em .65em .56em; background:linear-gradient(90deg,#244a4c93,transparent 66%); }
+.slide[data-slide="prompt-design"] .v3-lesson { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.32em 1.35em; }
+.slide[data-slide="prompt-design"] .v3-lesson-row { display:block; }
+.slide[data-slide="prompt-design"] .v3-lesson-row p { margin-top:.4em; }
+.slide[data-slide="prompt-chain"] .v3-lesson { display:flex; gap:1.12em; padding-top:.65em; }
+.slide[data-slide="prompt-chain"] .v3-lesson-row { display:block; flex:1; position:relative; }
+.slide[data-slide="prompt-chain"] .v3-lesson-row:not(:last-child)::after { content:"→"; position:absolute; color:#c4abf3; right:-.77em; top:-.73em; font:1.3em var(--mono); }
+.slide[data-slide="prompt-chain"] .v3-lesson-row p { margin-top:.4em; }
+.slide[data-slide="fact-check"] .v3-lesson { border-left:.24em solid #e4ae74; padding-left:.85em; }
+.slide[data-slide="agent-architecture"] .v3-lesson { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.48em .73em; }
+.slide[data-slide="agent-architecture"] .v3-lesson-row { display:block; padding:.44em .4em; border-top-color:#587bb0; }
+.slide[data-slide="agent-architecture"] .v3-lesson-row p { margin-top:.33em; }
+.v3-tech-list { display:grid; gap:.9em; }
+.v3-tech-list section { border-left:2px solid #93d2df; padding:.34em .72em; }
+.v3-tech-list h3 { color:#e1f5ff; margin-bottom:.45em; font-size:1.05em; }
+.v3-tech-list p { color:#d9e7f2; overflow-wrap:anywhere; line-height:1.6; }
+.v3-source-note { font-size:.8em; color:#b9cbc9; padding-top:.52em; }
+.chapter-shutter.v3-shutter { background:radial-gradient(ellipse at 52% 53%,#173a4a,#071120 35%,#030610 82%); isolation:isolate; clip-path:inset(0 0 0 calc(max(0,(var(--cut,0) - .53))*219%)); }
+.v3-shutter::before,.v3-shutter::after { content:""; position:absolute; inset:30% 18%; border:1px solid var(--accent); pointer-events:none; opacity:calc(.68*(1 - var(--cut,0))); transform:perspective(700px) rotateX(45deg) scale(calc(.1 + var(--cut,0)*2.5)); }
+.v3-shutter::after { inset:17% 11%; border-color:#a2c6dd8c; transform:rotate(-13deg) perspective(1000px) rotateY(45deg) scale(calc(.2 + var(--cut,0)*1.6)); }
+.v3-shutter > span { transform:translateY(calc((.4 - var(--cut,0))*1.4em)); }
+.slide[data-kind=universe],.slide[data-kind=twin],.slide[data-kind=rag],.slide[data-kind=command] { padding-block:2.05cqw; gap:1.25cqw; }
+.slide[data-kind=universe] h1,.slide[data-kind=twin] h1,.slide[data-kind=rag] h1,.slide[data-kind=command] h1 { font-size:clamp(2rem,3.7cqw,4.9rem); }
+@media(max-width:820px){
+  .slide[data-slide="ai-evolution"] .v3-lesson,.slide[data-slide="agent-architecture"] .v3-lesson { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .slide[data-kind=universe],.slide[data-kind=twin],.slide[data-kind=rag],.slide[data-kind=command] { padding-block:1.2rem; gap:.75rem; }
+}
+@media(max-width:620px){
+  .slide[data-kind="hero"] .launch h1 { font-size:clamp(2.65rem,13vw,4.9rem); }
+  .slide-head { padding-inline-end:0; }
+  .v3-deep-toggle { position:static; margin-top:.23em; }
+  .v3-lesson-row,.slide[data-slide="ai-evolution"] .v3-lesson,.slide[data-slide="prompt-design"] .v3-lesson,.slide[data-slide="agent-architecture"] .v3-lesson { grid-template-columns:1fr; gap:.45em; }
+  .slide[data-slide="prompt-chain"] .v3-lesson { display:grid; gap:.52em; }
+  .slide[data-slide="prompt-chain"] .v3-lesson-row:not(:last-child)::after { display:none; }
+}

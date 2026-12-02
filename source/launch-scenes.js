@@ -11,8 +11,8 @@ const launchScenes = (() => {
       <div class="launch-haze" aria-hidden="true"></div>
       <span class="launch-reticle" aria-hidden="true"></span>
       <div class="launch-copy">
-        <p class="launch-label">丽景社区 <span></span> AI 实战公开课</p>
-        <h1>AI <span>实战</span></h1>
+        <p class="launch-label">丽景社区 <span></span> 45 分钟现场课</p>
+        <h1>AI 实战<span class="v3-title-line">从工具使用到智能体时代</span></h1>
         <p class="launch-lead">${h(slide.lead)}</p>
         <div class="launch-actions">
           <button type="button" id="hero-start" class="button-primary">进入课堂 ${icon("right")}</button>

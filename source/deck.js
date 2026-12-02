@@ -16,7 +16,7 @@
   let manualMotion = false;
   let motionPaused = false;
   let lastChapter = null;
-  const api = { by, stage, timeline: sceneMotion.timeline };
+  const api = { by, stage, h, timeline: sceneMotion.timeline };
   let index = 0;
   let stopActivity = () => {};
   let presenterWindow = null;
@@ -44,193 +44,56 @@
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="${paths[name] ?? paths.spark}"/></svg>`;
   }
 
-  function cardGrid(items, className, labels = false) {
-    return `<div class="cards ${className}">${items.map((item, i) => `
-      <section class="card">
-        ${item.icon ? `<span class="item-icon">${icon(item.icon)}</span>` : labels ? `<span class="item-number" aria-hidden="true">${formatNumber(i + 1)}</span>` : ""}
-        ${item.task ? `<span class="item-task">${h(item.task)}</span>` : ""}
-        <h2>${h(item.title)}</h2><p>${h(item.text)}</p>
-        ${item.example ? `<p class="card-example">${h(item.example)}</p>` : ""}
-      </section>`).join("")}</div>`;
+  function lesson(slide) {
+    return `<div class="v3-lesson">${(slide.items || []).map((item,i) =>
+      `<section class="v3-lesson-row"><h2><span class="v3-lesson-mark" aria-hidden="true">${formatNumber(i+1)}</span>${h(item.title)}</h2><div><p>${h(item.text)}</p>${item.example ? `<p>${h(item.example)}</p>` : ""}</div></section>`
+    ).join("")}</div>`;
   }
 
-  function webLink(url) {
-    try {
-      const target = new URL(url);
-      return target.protocol === "https:" ? h(target.href) : null;
-    } catch {
-      return null;
+  function technical(slide) {
+    const items = slide.deep || [];
+    by("technical-content").innerHTML = `<p class="widget-kicker">${h(slide.title)}</p><div class="v3-tech-list">${items.map(item =>
+      `<section><h3>${h(item.title)}</h3><p>${h(item.text)}</p></section>`
+    ).join("")}</div>`;
+    by("technical").showModal();
+  }
+
+  let threeLoad;
+  function loadThree() {
+    if (globalThis.THREE) return Promise.resolve();
+    if (!threeLoad) {
+      threeLoad = new Promise((resolve,reject) => {
+        const script = document.createElement("script");
+        script.text = by("three-source").textContent;
+        document.head.append(script);
+        if (globalThis.THREE) resolve();
+        else reject(new Error("3D 引擎不可用"));
+        script.remove();
+      });
     }
+    return threeLoad;
   }
 
-  function access(slide) {
-    return `<div class="cards access-grid">${slide.items.map((item) => `
-      <section class="card access-card"><h2>${h(item.title)}</h2><p class="access-examples">${h(item.examples)}</p><p>${h(item.condition)}</p>
-      ${webLink(item.url) ? `<a href="${webLink(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="打开${h(item.examples)}官网（新窗口）">官方网站 <span aria-hidden="true">↗</span></a>` : ""}</section>`).join("")}</div>
-      <p class="footnote">${h(slide.footnote)}</p>`;
-  }
-
-  function selectField(id, label, options) {
-    return `<label class="field" for="${id}"><span>${label}</span><select id="${id}">${options.map((option) => `<option>${h(option)}</option>`).join("")}</select></label>`;
-  }
-
-  function lab(slide) {
-    return `<div class="lab-grid">
-      <form id="lab-form" class="lab-form card">
-        <div class="field-pair">${selectField("lab-role", "角色", slide.roles)}${selectField("lab-format", "输出格式", slide.formats)}</div>
-        <label class="field" for="lab-background"><span>任务背景与材料</span><textarea id="lab-background" rows="2" placeholder="活动面向谁？有哪些已知信息？"></textarea></label>
-        <label class="field" for="lab-task"><span>具体任务</span><textarea id="lab-task" rows="2" placeholder="你希望 AI 帮你完成什么？"></textarea></label>
-        <label class="field" for="lab-constraints"><span>约束与检查标准</span><textarea id="lab-constraints" rows="2" placeholder="长度、语气、必含信息和检查要求"></textarea></label>
-      </form>
-      <section class="lab-preview card"><label for="lab-output"><h2>实时生成的提示词</h2></label>
-        <textarea id="lab-output" readonly spellcheck="false" aria-label="实时生成的提示词"></textarea>
-        <div class="lab-actions"><button type="button" id="lab-copy" class="button-primary">复制提示词</button><p id="lab-status" role="status"></p></div>
-      </section>
-    </div>`;
-  }
-
-  function quiz() {
-    return `<div class="quiz-layout"><section class="question-panel card">
-      <p class="widget-kicker" id="question-number"></p><h2 id="question-prompt"></h2>
-      <div class="option-grid" id="question-options" role="group" aria-labelledby="question-prompt"></div>
-      <p class="feedback" id="question-feedback" role="status"></p>
-      <div class="quiz-controls"><button type="button" class="button-primary" id="question-next" disabled>下一题</button><button type="button" class="button-secondary" id="question-reset">重新答题</button></div>
-    </section></div>`;
-  }
-
-  function relationship(slide) {
-    return `<ol class="relationship-grid">${slide.items.map((item, i) => `<li class="flow-node"><span class="item-number">${formatNumber(i + 1)}</span><h2>${h(item.title)}</h2><p>${h(item.text)}</p></li>`).join("")}</ol>`;
+  function mountWorld(slide,article) {
+    let dispose;
+    let active=true;
+    loadThree().catch(() => {}).then(() => {
+      if (!active || !article.isConnected) return;
+      dispose=worldV3.mount(slide,api);
+    });
+    return () => { active=false; dispose?.(); };
   }
 
   const renderers = {
-    intro: (slide) => cardGrid(slide.items, "intro-grid", true),
-    map: (slide) => launchScenes.map(slide, h, icon),
-    access,
-    toolquiz: quiz,
-    quiz,
-    compare: (slide) => promptScenes.comparison(slide, h),
-    anatomy: (slide) => promptScenes.anatomy(slide, h),
-    iteration: (slide) => cardGrid(slide.items, "iteration-list", true),
-    lab,
-    levels: (slide) => cardGrid(slide.items, "levels-grid", true),
-    relationship,
-    workflow: (slide) => agentScenes.render(slide, h),
-    use: (slide) => cardGrid(slide.items, "use-grid", true),
-    summary: (slide) => launchScenes.finalScene(slide, h, icon)
+    lesson,
+    universe: (slide) => worldV3.render(slide,h),
+    twin: (slide) => worldV3.render(slide,h),
+    factory: (slide) => studioV3.render(slide,h),
+    lab: (slide) => studioV3.render(slide,h),
+    rag: (slide) => pipelineV3.render(slide,h),
+    command: (slide) => pipelineV3.render(slide,h),
+    summary: (slide) => launchScenes.finalScene(slide,h,icon)
   };
-
-  const labFields = ["role", "background", "task", "constraints", "format"];
-  let labDraft;
-  function bindLab(slide) {
-    labDraft ??= { ...slide.defaults };
-    const output = by("lab-output");
-    const status = by("lab-status");
-    const render = () => {
-      const { role, background, task, constraints, format } = labDraft;
-      output.value = `角色：请扮演${role || "［填写角色］"}。\n\n背景与材料：${background.trim() || "［填写背景与已知材料］"}\n\n任务：${task.trim() || "［填写具体任务］"}\n\n要求与质量标准：${constraints.trim() || "［填写约束和检查标准］"}\n\n输出格式：${format || "［选择输出格式］"}。`;
-      status.textContent = "";
-    };
-    for (const name of labFields) {
-      const field = by(`lab-${name}`);
-      field.value = labDraft[name] ?? "";
-      const update = () => {
-        labDraft[name] = field.value;
-        render();
-      };
-      field.addEventListener("input", update);
-      field.addEventListener("change", update);
-    }
-    render();
-    by("lab-form").addEventListener("submit", (event) => event.preventDefault());
-    by("lab-copy").addEventListener("click", async () => {
-      const button = by("lab-copy");
-      try {
-        await navigator.clipboard.writeText(output.value);
-        status.textContent = "已复制提示词。";
-      } catch {
-        output.focus();
-        output.select();
-        let copied = false;
-        try { copied = document.execCommand("copy"); } catch {}
-        if (copied) {
-          button.focus({ preventScroll: true });
-          status.textContent = "已复制提示词。";
-        } else {
-          status.textContent = "已选中文字，请按 Ctrl+C，或长按选择复制。";
-        }
-      }
-    });
-  }
-
-  function bindQuiz(slide) {
-    const questions = slide.questions;
-    const options = by("question-options");
-    const feedback = by("question-feedback");
-    const next = by("question-next");
-    let current = 0;
-    let score = 0;
-    let answered = false;
-
-    function render() {
-      answered = false;
-      next.hidden = false;
-      next.disabled = true;
-      const question = questions[current];
-      by("question-number").textContent = `第 ${current + 1} / ${questions.length} 题`;
-      by("question-prompt").textContent = question.prompt;
-      options.innerHTML = question.options.map((option, i) =>
-        `<button type="button" class="option" data-answer="${i}" aria-pressed="false"><span class="option-key" aria-hidden="true">${String.fromCharCode(65 + i)}</span><span>${h(option)}</span></button>`
-      ).join("");
-      feedback.textContent = "";
-      feedback.removeAttribute("data-result");
-      next.textContent = current === questions.length - 1 ? "查看得分" : "下一题";
-    }
-
-    options.addEventListener("click", (event) => {
-      const selected = event.target.closest("[data-answer]");
-      if (!selected || answered) return;
-      answered = true;
-      const question = questions[current];
-      const correct = Number(selected.dataset.answer) === question.answer;
-      score += Number(correct);
-      for (const option of options.querySelectorAll("button")) {
-        const isAnswer = Number(option.dataset.answer) === question.answer;
-        option.setAttribute("aria-disabled", "true");
-        option.setAttribute("aria-pressed", String(option === selected));
-        if (isAnswer) option.dataset.result = "correct";
-        else if (option === selected) option.dataset.result = "wrong";
-        if (isAnswer) option.insertAdjacentHTML("beforeend", '<span class="option-result">正确答案</span>');
-      }
-      feedback.dataset.result = correct ? "correct" : "wrong";
-      feedback.textContent = `${correct ? "答对了。" : `这题选「${question.options[question.answer]}」。`}${question.explanation}`;
-      next.disabled = false;
-    });
-
-    next.addEventListener("click", () => {
-      if (!answered) return;
-      current += 1;
-      if (current < questions.length) {
-        render();
-        options.querySelector("button").focus({ preventScroll: true });
-        return;
-      }
-      by("question-number").textContent = "练习完成";
-      by("question-prompt").textContent = `答对 ${score} / ${questions.length} 题`;
-      options.replaceChildren();
-      feedback.removeAttribute("data-result");
-      feedback.textContent = "可以重新答题，和身边的人说说你为什么这样选。";
-      next.hidden = true;
-      by("question-reset").focus({ preventScroll: true });
-    });
-
-    by("question-reset").addEventListener("click", () => {
-      current = 0;
-      score = 0;
-      render();
-      options.querySelector("button").focus({ preventScroll: true });
-    });
-    render();
-  }
 
   function notesMarkup(slide, i) {
     const start = teachingOffsets[i];
@@ -274,18 +137,19 @@
     const chapterChange = lastChapter !== null && lastChapter !== slide.chapter;
     lastChapter = slide.chapter;
     stage.innerHTML = `<article class="slide" data-slide="${h(slide.id)}" data-kind="${h(slide.kind)}" data-chapter="${slide.chapter}" style="--accent:${h(chapter.color)}" aria-label="${h(slide.title)}">
-      ${slide.kind === "hero" ? launchScenes.hero(slide, chapters, h, icon) : `<header class="slide-head"><p class="slide-kicker">${h(label)}</p><h1>${h(slide.title)}</h1><p class="slide-lead">${h(slide.lead)}</p></header>
+      ${slide.kind === "hero" ? launchScenes.hero(slide, chapters, h, icon) : `<header class="slide-head"><p class="slide-kicker">${h(label)}</p><h1>${h(slide.title)}</h1><p class="slide-lead">${h(slide.lead)}</p>${slide.deep?.length ? `<button class="button-secondary v3-deep-toggle" data-deep type="button" aria-haspopup="dialog">技术原理 ↗</button>` : ""}</header>
       <div class="slide-body">${renderers[slide.kind](slide)}${slide.callout ? `<p class="slide-callout">${h(slide.callout)}</p>` : ""}</div>`}</article>`;
 
+    const article = stage.querySelector(".slide");
+    article.querySelector("[data-deep]")?.addEventListener("click", () => technical(slide));
     switch (slide.kind) {
       case "hero": stopActivity = launchScenes.bindHero(api, () => goTo(1, true)); break;
-      case "map": stopActivity = launchScenes.bindMap(slide, api, h, icon); break;
-      case "compare": stopActivity = promptScenes.bindComparison(slide, api); break;
-      case "anatomy": stopActivity = promptScenes.bindAnatomy(slide, api); break;
-      case "lab": bindLab(slide); break;
-      case "quiz":
-      case "toolquiz": bindQuiz(slide); break;
-      case "workflow": stopActivity = agentScenes.bind(slide, api, h, icon); break;
+      case "universe":
+      case "twin": stopActivity = mountWorld(slide,article); break;
+      case "factory":
+      case "lab": stopActivity = studioV3.mount(slide,api); break;
+      case "rag":
+      case "command": stopActivity = pipelineV3.mount(slide,api); break;
       case "summary": stopActivity = launchScenes.bindFinal(api); break;
     }
 
@@ -293,13 +157,15 @@
     let cut;
     if (chapterChange && slide.kind !== "hero") {
       const shutter = document.createElement("div");
-      shutter.className = "chapter-shutter";
+      shutter.className = "chapter-shutter v3-shutter";
       shutter.setAttribute("aria-hidden", "true");
-      shutter.textContent = chapter.name;
+      const title = document.createElement("span");
+      title.textContent = chapter.name;
+      shutter.append(title);
       stage.querySelector(".slide").append(shutter);
       cut = api.timeline({
-        duration: 820,
-        update(ms) { shutter.style.setProperty("--cut", ms / 820); },
+        duration: 1080,
+        update(ms) { shutter.style.setProperty("--cut", ms / 1080); },
         complete() { shutter.remove(); }
       });
       cut.play();
@@ -531,6 +397,7 @@
   });
   by("progress").max = slides.length;
   renderContents();
+  by("technical").querySelector("[data-close]").addEventListener("click", () => by("technical").close());
   bindDialog("toc", "toc-toggle");
   bindDialog("notes", "notes-toggle");
   bindDialog("timer", "timer-toggle");
